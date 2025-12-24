@@ -1,0 +1,22 @@
+# Terraform
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+.terraform/
+.terraform.lock.hcl
+
+# Ansible
+inventory.ini
+
+# Secrets and sensitive files
+secrets.txt
+*.pem
+*.key
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/

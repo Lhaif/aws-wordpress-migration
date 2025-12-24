@@ -1,0 +1,16 @@
+# Example terraform.tfvars file
+# Copy this to terraform.tfvars and update with your values
+
+# AWS Configuration
+aws_region = "ca-central-1"
+
+# Database Configuration
+db_name     = "company_db"
+db_username = "admin"
+db_password = "your-secure-password-here"  # Use a strong password
+
+# EC2 Configuration
+key_name = "your-key-pair-name"  # Your AWS key pair name
+
+# Network Configuration
+availability_zones = ["ca-central-1a", "ca-central-1b"]

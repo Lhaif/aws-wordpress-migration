@@ -1,0 +1,89 @@
+---
+- hosts: wordpress
+  become: yes
+
+  vars:
+    db_name: company_db
+    db_username: admin
+    db_password: '{{ vault_db_password }}'  # Use ansible-vault for production
+    rds_endpoint: '{{ rds_endpoint }}'  # Will be provided by Terraform output
+
+  tasks:
+    - name: Update packages
+      apt:
+        update_cache: yes
+
+    - name: Install Apache, PHP, MySQL client, unzip, wget
+      apt:
+        name:
+          - apache2
+          - php
+          - php-mysql
+          - mysql-client
+          - unzip
+          - wget
+        state: present
+
+    - name: Download WordPress
+      get_url:
+        url: https://wordpress.org/latest.zip
+        dest: /tmp/latest.zip
+
+    - name: Unzip WordPress
+      unarchive:
+        src: /tmp/latest.zip
+        dest: /var/www/html/
+        remote_src: yes
+
+    - name: Apply WordPress config
+      template:
+        src: wp-config.php.j2
+        dest: /var/www/html/wordpress/wp-config.php
+
+    - name: Set ownership of WordPress files
+      file:
+        path: /var/www/html/wordpress
+        owner: www-data
+        group: www-data
+        recurse: yes
+
+    - name: Set permissions for WordPress
+      file:
+        path: /var/www/html/wordpress
+        mode: '0755'
+        recurse: yes
+
+    - name: Start and enable Apache
+      systemd:
+        name: apache2
+        state: started
+        enabled: yes
+
+    - name: Create Apache virtual host for WordPress
+      copy:
+        content: |
+          <VirtualHost *:80>
+              DocumentRoot /var/www/html/wordpress
+              <Directory /var/www/html/wordpress>
+                  AllowOverride All
+              </Directory>
+          </VirtualHost>
+        dest: /etc/apache2/sites-available/wordpress.conf
+
+    - name: Enable WordPress site
+      command: a2ensite wordpress.conf
+      notify: restart apache
+
+    - name: Disable default Apache site
+      command: a2dissite 000-default.conf
+      notify: restart apache
+
+    - name: Enable Apache rewrite module
+      command: a2enmod rewrite
+      notify: restart apache
+
+  handlers:
+    - name: restart apache
+      systemd:
+        name: apache2
+        state: restarted
